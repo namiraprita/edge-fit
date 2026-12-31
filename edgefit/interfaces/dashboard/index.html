@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>EdgeFit · Training overview</title>
+    <link rel="stylesheet" href="/ui.css" />
+    <script defer src="/ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg width="38" height="31" viewBox="0 0 38 31" aria-hidden="true">
+            <path
+              fill="#caf769"
+              d="M0 27 13 4h9L9 27zm13 0L26 4h9L22 27zm13 0 6-11 6 11z"
+            /></svg
+          >EdgeFit
+        </div>
+        <nav>
+          <button id="overview" aria-pressed="true">Overview</button
+          ><button id="ask">Ask EdgeFit</button
+          ><button id="planner">Planner</button
+          ><button id="recovery">Recovery</button
+          ><button id="trends">Trends</button
+          ><button id="history">Activities</button
+          ><button id="monitor">Local AI</button>
+        </nav>
+        <span class="status"><i></i>Local only</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="headline">
+        <div>
+          <h1 id="title">Training overview</h1>
+          <div id="range"></div>
+        </div>
+        <div class="controls">
+          <button id="prev" aria-label="Previous period">‹</button
+          ><button id="next" aria-label="Next period">›</button>
+          <select id="period" aria-label="Time range">
+            <option value="4">4 weeks</option>
+            <option value="8">8 weeks</option>
+            <option selected value="12">12 weeks</option>
+            <option value="0">All history</option>
+          </select>
+          <button
+            id="refresh"
+            aria-label="Refresh local data"
+            title="Refresh local data"
+          >
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <p id="profileLabel" class="muted" hidden></p>
+      <p id="notice" role="status">Reading local workouts…</p>
+      <div id="home" hidden>
+        <button id="jump">Read your workout recap ↓</button>
+        <section id="stats"></section>
+        <div class="grid">
+          <section class="panel volume">
+            <div class="bar">
+              <h2>Weekly volume</h2>
+              <div class="switch">
+                <button id="duration" aria-pressed="true">Time</button
+                ><button id="counts">Sessions</button>
+              </div>
+            </div>
+            <div id="chart"></div>
+            <div class="bar caption">
+              <span id="unit"></span><span>Select a week to review</span>
+            </div>
+          </section>
+          <section class="panel mix">
+            <h2>Sport mix</h2>
+            <div id="ring"></div>
+            <div id="legend"></div>
+          </section>
+        </div>
+      </div>
+      <div class="grid" id="bottom" hidden>
+        <section class="panel log">
+          <div class="bar">
+            <h2 id="logTitle">Recent activities</h2>
+            <button id="all">View all ↗</button
+            ><select
+              id="filter"
+              aria-label="Filter activities by sport"
+              hidden
+            ></select>
+          </div>
+          <div id="rows"></div>
+        </section>
+        <section class="panel ai" id="review">
+          <svg id="terrain" viewBox="0 0 320 190" aria-hidden="true"></svg>
+          <div class="bar">
+            <h2>Your weekly recap</h2>
+            <span class="tag">LOCAL AI</span>
+          </div>
+          <select id="week" aria-label="Week for insights"></select>
+          <select id="focus" aria-label="Focus workout"></select>
+          <div id="actions" aria-live="polite"></div>
+          <button id="goPlan">See your next seven days →</button>
+          <div class="asks">
+            <button id="generate">Connect my week</button
+            ><button id="reflect">Review this workout</button
+            ><button id="recipe">Plant-based recipe</button>
+          </div>
+          <p id="summary" aria-live="polite"></p>
+          <div class="aiControls">
+            <select id="model" aria-label="Local AI model"></select>
+            <span>Local only</span>
+          </div>
+        </section>
+      </div>
+      <div id="coach" hidden>
+        <section class="panel">
+          <div class="bar">
+            <h2>Training chat</h2>
+            <button id="clearChat">Clear chat</button>
+          </div>
+          <p class="muted">
+            Ask about your last eight weeks. Check the log behind each answer.
+            AI can make mistakes.
+          </p>
+          <div id="thread" role="log" aria-label="Conversation"></div>
+          <div class="asks" id="starters">
+            <button>What should I focus on after my last workout?</button>
+            <button>How have my recent runs changed?</button>
+            <button>What could I eat after strength training?</button>
+          </div>
+          <form id="questionForm">
+            <label for="question">Your question</label>
+            <textarea
+              id="question"
+              rows="3"
+              maxlength="360"
+              placeholder="I have a track session tomorrow. Should I run easy or rest today?"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            ></textarea>
+            <label class="toggle"
+              ><input type="checkbox" id="remember" checked /> Use saved
+              memory</label
+            >
+            <div class="bar">
+              <select id="chatModel" aria-label="Chat model"></select
+              ><button id="send">Ask EdgeFit ↑</button>
+            </div>
+          </form>
+          <p id="chatStatus" role="status"></p>
+          <p class="muted">
+            Chat stays in this tab until you clear or reload it. Follow-ups
+            include the previous exchange. Leave out keys and account details.
+          </p>
+        </section>
+        <aside class="panel">
+          <h2>My memory</h2>
+          <p class="muted">
+            Only these notes are saved in your local database. Update them as
+            your routine changes.
+          </p>
+          <form id="memoryForm" autocomplete="off">
+            <label
+              >Training goal<input name="goal" placeholder="Build up to a 10K"
+            /></label>
+            <label
+              >Schedule &amp; preferences<input
+                name="schedule"
+                placeholder="Sunday long runs, Fridays off"
+            /></label>
+            <label
+              >Food preferences<input
+                name="food"
+                placeholder="Quick plant-based meals"
+            /></label>
+            <label
+              >What I tried and how it felt<textarea
+                name="feedback"
+                rows="3"
+                placeholder="I walked after lifting and felt rested the next day."
+              ></textarea>
+            </label>
+            <div class="bar">
+              <button id="saveMemory" disabled>Save memory</button
+              ><button type="button" id="forget" disabled>Forget all</button>
+            </div>
+          </form>
+          <p role="status" id="memoryStatus">Loading memory…</p>
+        </aside>
+      </div>
+      <section class="panel" id="schedule" hidden>
+        <div class="bar">
+          <h2>Today</h2>
+          <button id="checkin">Update check-in →</button>
+        </div>
+        <p id="todayPlan"></p>
+        <h2>Next seven days</h2>
+        <p class="muted">
+          A draft based on the last eight weeks. Up to four sessions, with space
+          between harder days. Recheck how you feel each morning.
+        </p>
+        <div id="days"></div>
+        <div class="asks">
+          <select id="planModel" aria-label="Planner model"></select
+          ><button id="explain">Explain my plan</button>
+        </div>
+        <p id="planAnswer" aria-live="polite"></p>
+      </section>
+      <div id="daily" hidden>
+        <section class="panel" id="signals">
+          <div class="bar">
+            <h2>Today’s readings</h2>
+            <span id="readDate"></span>
+          </div>
+          <div id="tiles"></div>
+          <details>
+            <summary>How the suggestion works</summary>
+            <p>
+              EdgeFit compares today with the previous 28 calendar days, using
+              at least seven readings for each measure. Gaps stay blank. A lower
+              sleep or overnight heart rate variability (HRV) reading, or higher
+              resting pulse, counts as a signal only when it differs in that
+              direction from at least 80% of your readings. Garmin may supply a
+              daily minimum when resting pulse is unavailable.
+            </p>
+            <p>
+              Two signals or seven consecutive active days suggest rest. One
+              signal, missing comparisons, training today or an unusually high
+              amount of time in zones 4–5 yesterday favors an easier session.
+              The rules also account for recent strength and combat classes.
+              Pain or low energy takes priority. These are planning rules, not
+              medical thresholds or Garmin’s readiness score.
+            </p>
+            <p>
+              Run <code>./scripts/garmin-recovery.command</code> after syncing
+              your watch, then refresh. Garmin calendar dates are used as
+              supplied.
+            </p>
+          </details>
+        </section>
+        <div class="grid">
+          <section class="panel plan">
+            <p class="eyebrow">DAILY CHECK-IN</p>
+            <h2>How do you feel today?</h2>
+            <div id="feel">
+              <button>Rested</button><button>Low energy</button
+              ><button>Sore</button><button>In pain</button>
+            </div>
+            <div aria-live="polite">
+              <h3 id="adviceTitle"></h3>
+              <p id="advice"></p>
+              <div id="why"></div>
+            </div>
+            <p class="smallnote">
+              Your choice stays in this tab. It resets on reload.
+            </p>
+          </section>
+          <section class="panel rhythm">
+            <h2>Last 7 days</h2>
+            <div id="strip"></div>
+            <strong id="lastSeven"></strong>
+            <p class="muted" id="reason"></p>
+          </section>
+        </div>
+        <div class="thirds">
+          <section class="panel">
+            <h2>Rest &amp; sleep</h2>
+            <p id="rest"></p>
+            <p>
+              Keep a regular bedtime and give yourself enough time to wake
+              rested. If fatigue continues after 1–2 weeks of rest, check with a
+              clinician.
+            </p>
+            <a
+              href="https://medlineplus.gov/ency/patientinstructions/000807.htm"
+              rel="noreferrer"
+              target="_blank"
+              >MedlinePlus · Recovery ↗</a
+            >
+          </section>
+          <section class="panel">
+            <h2>Fuel &amp; fluids</h2>
+            <label class="toggle"
+              ><input type="checkbox" id="plants" /> Plant-based ideas</label
+            >
+            <p id="meal"></p>
+            <p>
+              Drink water with meals and during activity. On long, sweaty days,
+              include fluids and food that replace lost salts.
+            </p>
+            <a
+              href="https://medlineplus.gov/ency/article/002458.htm"
+              rel="noreferrer"
+              target="_blank"
+              >MedlinePlus · Sports nutrition ↗</a
+            >
+          </section>
+          <section class="panel">
+            <h2>Vitamins &amp; minerals</h2>
+            <p id="vitamin"></p>
+            <p>
+              Pair lentils with peppers or citrus. Vitamin C helps you absorb
+              plant iron.
+            </p>
+            <p>
+              Workout data cannot diagnose a deficiency. Ask a clinician whether
+              testing or a supplement makes sense for you.
+            </p>
+            <a
+              href="https://ods.od.nih.gov/factsheets/VitaminD-Consumer/"
+              target="_blank"
+              rel="noreferrer"
+              >NIH · Vitamin D ↗</a
+            >
+            &nbsp;
+            <a
+              href="https://ods.od.nih.gov/factsheets/Iron-Consumer/"
+              target="_blank"
+              rel="noreferrer"
+              >NIH · Iron ↗</a
+            >
+            &nbsp;
+            <a
+              href="https://ods.od.nih.gov/factsheets/VitaminB12-Consumer/"
+              target="_blank"
+              rel="noreferrer"
+              >NIH · B12 ↗</a
+            >
+          </section>
+        </div>
+      </div>
+      <div id="performance" hidden>
+        <div class="grid">
+          <section class="panel">
+            <div class="bar">
+              <h2>Running pace</h2>
+              <div class="switch">
+                <button id="miles" aria-pressed="true">mi</button
+                ><button id="km">km</button>
+              </div>
+            </div>
+            <div id="paceTotal" class="metric"></div>
+            <div id="pacePlot"></div>
+            <div id="paceFlag" hidden>
+              <span id="paceWarning"></span
+              ><label class="toggle"
+                ><input type="checkbox" id="exclude" />Compare without flagged
+                runs</label
+              >
+            </div>
+            <p class="muted" id="paceNote"></p>
+          </section>
+          <section class="panel">
+            <h2>Heart-rate zones</h2>
+            <div class="metric" id="zoneTime"></div>
+            <div id="zonePlot"></div>
+            <p class="muted" id="zoneNote"></p>
+          </section>
+        </div>
+        <section class="panel">
+          <h2>Weekly training load</h2>
+          <div id="loadPlot"></div>
+          <p class="muted">
+            EdgeFit adds minutes in each Garmin zone multiplied by the zone
+            number (1–5). Gaps mean no zone data. Coverage varies, particularly
+            for strength training. These are estimates, separate from Garmin’s
+            own load scores.
+          </p>
+        </section>
+      </div>
+      <section id="machine" hidden>
+        <div class="panel arena">
+          <div class="bar">
+            <div>
+              <div class="tag">SYNTHETIC WORKOUTS</div>
+              <h2>Model comparison</h2>
+            </div>
+            <div class="testControls">
+              <select id="suiteMode" aria-label="Comparison size">
+                <option value="quick">Quick · 6 questions</option>
+                <option value="full">Full · 22 questions</option>
+              </select>
+              <button id="runSuite">Run comparison</button
+              ><button id="stopSuite" hidden>Stop after this answer</button>
+            </div>
+          </div>
+          <p id="testStatus" role="status">Checking local results…</p>
+          <progress
+            id="testProgress"
+            aria-label="Completed model requests"
+            value="0"
+            max="1"
+          ></progress>
+          <div id="testMeta"></div>
+          <div id="testError" role="alert"></div>
+        </div>
+        <section class="panel" id="scorePanel" hidden>
+          <div class="bar">
+            <h2>Head to head</h2>
+            <div class="testControls">
+              <span class="muted" id="pairCount"></span
+              ><button id="saveComparison">Export JSON ↓</button>
+            </div>
+          </div>
+          <div id="scoreGrid"></div>
+          <div class="mapTitle">
+            <strong>Checks by question</strong
+            ><span class="muted" id="modelLegend"></span>
+          </div>
+          <div id="questionMap"></div>
+          <div class="mapKey">
+            <span>Returned</span><span>Withheld</span><span>Error</span
+            ><span>Pending</span>
+          </div>
+          <details>
+            <summary>How to read these numbers</summary>
+            <p>
+              Only matched pairs count for automated metrics. A withheld
+              response still counts as a generation. Errors are excluded from
+              both sides. Lower latency and memory are better. Higher generation
+              speed is better.
+            </p>
+            <p>
+              Latency includes OpenShell review, model load and generation. Each
+              request asks Ollama to unload afterward. Model size is the highest
+              allocation reported by Ollama. Resident memory samples sum the RSS
+              of local Ollama processes roughly every 350 ms and may include
+              shared pages or miss short spikes. Neither figure measures total
+              system memory pressure.
+            </p>
+            <p>
+              Automatic checks flag some unsupported numbers, health claims or
+              missed instructions. The separate calendar check highlights
+              wording about scheduled sessions and activity completed today. The
+              synthetic log has no calendar. The two checks can overlap. Neither
+              count is a confirmed error rate. Rate usefulness separately and
+              mark unsupported claims after checking the records. Ratings are
+              per answer and stay in this tab until reload or rerun. Export
+              saves the synthetic answers, measurements and ratings together.
+            </p>
+          </details>
+        </section>
+        <section id="reviewPanel" class="panel" hidden>
+          <div class="bar">
+            <h2>Answer review</h2>
+            <select id="caseFilter" aria-label="Filter comparison questions">
+              <option value="all">All questions</option>
+              <option value="flags">Withheld answers</option>
+              <option value="calendar">Calendar claims</option>
+              <option value="history">History</option>
+              <option value="planning">Planning</option>
+              <option value="nutrition">Nutrition</option>
+              <option value="errors">Errors</option>
+            </select>
+          </div>
+          <p class="muted">
+            These are raw test responses, including answers withheld from
+            coaching. Check them against the synthetic records.
+          </p>
+          <div class="testControls caseNav">
+            <button id="backCase" aria-label="Previous question">‹</button
+            ><select id="casePick" aria-label="Question to review"></select
+            ><button id="forwardCase" aria-label="Next question">›</button>
+          </div>
+          <div id="reviewCase">
+            <div id="testPrompt"></div>
+            <p class="muted" id="priorQuestion"></p>
+            <details id="testFacts">
+              <summary>Synthetic workout context</summary>
+              <p id="testLog"></p>
+            </details>
+            <div id="answers"></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="bar">
+            <h2>Local model performance</h2>
+            <button id="openRecap">Go to weekly recap ↗</button>
+          </div>
+          <p class="muted" id="machineStatus"></p>
+          <div id="benchRows"></div>
+          <p class="muted">
+            Elapsed time includes OpenShell review and model loading. Speed
+            covers token generation only. The server keeps the last eight
+            completed requests in memory without prompts or responses.
+          </p>
+        </section>
+      </section>
+      <footer id="foot"></footer>
+    </main>
+  </body>
+</html>

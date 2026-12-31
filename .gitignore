@@ -1,0 +1,34 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+.DS_Store
+
+# Local secrets, workout exports and SQLite sidecars
+.env
+.env.*
+!.env.example
+data/
+*.fit
+*.FIT
+*.tcx
+*.gpx
+*.sqlite*
+*.db
+*.db-*
+
+# Private exports and local configuration
+private/
+*.fit.gz
+*.zip
+*.ZIP
+*.csv
+*.CSV
+*.FIT.gz
+*.json
+!examples/synthetic.json
+*.pem
+*.key
