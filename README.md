@@ -2,9 +2,9 @@
 
 Explore workouts, plan training and compare local AI models on your own machine.
 
-![Silent walkthrough of EdgeFit showing weekly training, a run comparison in Ask EdgeFit, the planner, a recovery check-in and local model benchmarks](docs/edgefit-walkthrough.gif)
+![EdgeFit walkthrough showing whether to rest before Barry’s, a plant-based dinner suggestion, the training planner, recovery check-in and local model comparison](docs/edgefit-walkthrough.gif)
 
-*Silent walkthrough using synthetic workouts and a recorded local benchmark. Model wait time is shortened.*
+*Silent demo with synthetic workouts and a fictional profile. The dinner suggestion and benchmark come from local runs. Model wait time is shortened.*
 
 ## Local development
 
