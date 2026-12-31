@@ -1,4 +1,5 @@
-# EdgeFit on the 8 GB M2 MacBook Air
+EdgeFit on the 8 GB M2 MacBook Air
+==================================
 
 First native run on macOS 27.3.1 with Ollama 0.40.26 and Metal.
 Docker Desktop was stopped. Homebrew and model downloads overlapped some
@@ -17,17 +18,10 @@ temperature zero and immediate unloading. Elapsed time includes loading.
 No peak memory measurements were taken. A single example cannot establish
 relative accuracy or predict performance for longer inputs.
 
-## Repeat locally
+Repeat locally
+--------------
 
-With the models already installed, start this server in a separate terminal
-only if Ollama is stopped. These options apply to this process.
-
-```sh
-OLLAMA_NO_CLOUD=1 OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MAX_LOADED_MODELS=1 \
-  OLLAMA_NUM_PARALLEL=1 OLLAMA_CONTEXT_LENGTH=2048 ollama serve
-```
-
-After following the README demo import, run from the repository root.
+[Import the fixed sample](usage.md#repeatable-cli-example) and [start Ollama](local-ai.md#choose-a-model). Use installed model tags and run from the repository root.
 
 ```sh
 for model in nemotron-3-nano:4b gemma3:4b; do

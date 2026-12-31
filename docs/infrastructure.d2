@@ -1,0 +1,40 @@
+direction: down
+vars: {d2-config: {pad: 20}}
+classes: {
+  service: {
+    style: {
+      fill: "#EDF6F1"
+      stroke: "#24735E"
+      font-color: "#113B33"
+      font-size: 21
+      border-radius: 14
+    }
+  }
+  core: {
+    style: {
+      fill: "#113B33"
+      stroke: "#113B33"
+      font-color: "#D5FF92"
+      font-size: 22
+      bold: true
+      border-radius: 14
+    }
+  }
+}
+db: "SQLite per profile\nCSV, FIT, JSON or Garmin" {
+  class: service
+  shape: cylinder
+}
+ui: "Ask EdgeFit\nLocal dashboard" {class: service}
+app: "EdgeFit  /  Python\nRoute questions, select context and check answers" {class: core}
+rules: "Training rules\nCalculate locally" {class: service}
+review: "OpenShell sandbox\nWeekly totals" {class: service}
+model: "Ollama on localhost\nGenerate text" {class: service}
+
+ui <-> app: question and answer
+db -> app: session history
+app <-> model: 2. Generate if approved
+app <-> review: 1. Check inputs
+app <-> rules: Direct answers
+(* -> *)[*].style.stroke: "#39806C"
+(* <-> *)[*].style.stroke: "#39806C"
