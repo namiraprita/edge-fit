@@ -1,0 +1,24 @@
+[project]
+name = "edge-fit"
+version = "0.1.0"
+description = "Offline-first sports analytics"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "certifi>=2026.11.20",
+    "garmin-fit-sdk>=21.225.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<10", "ruff>=0.11,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-config --strict-markers"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 96
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
