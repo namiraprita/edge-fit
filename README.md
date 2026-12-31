@@ -1,18 +1,41 @@
 EdgeFit
 ========
 
-**“I have Barry’s tomorrow. Should I train or rest today?”**
+**“I have a track session tomorrow. Should I run easy or rest today?”**
 
-![Silent EdgeFit demo showing a rest decision, a dinner suggestion, the training planner and a local model comparison](edgefit-walkthrough.gif)
+![Ask EdgeFit checks today's workout before a track session, suggests dinner and shows the planner and local model comparison](edgefit-walkthrough.gif)
 
-I built EdgeFit to see my runs, strength sessions and classes together. In this 38-second demo, the training log helps me decide when to rest. A local model suggests dinner using saved food preferences. The profile and workouts are fictional, and the model wait is shortened.
+I built EdgeFit to answer questions like this using my Garmin workouts. I’m experimenting with NVIDIA OpenShell and small language models (SLMs) at the edge. Once I’ve synced my workouts and set up the models, I can ask questions fully offline.
+
+My M2 MacBook Air has 8 GB of unified memory. I run one model at a time with a 2,048-token context. Next, I want to see what my old iPhone can handle, starting with data collection or local inference.
+
+All three demos use fictional workouts. I shortened the model wait in the first walkthrough.
+
+<details>
+<summary><strong>Trends · Am I getting faster?</strong> (16 seconds)</summary>
+
+My average pace went from 6:14 to 5:43 min/km in the demo. Compare the two four-week windows, then check heart-rate zones and weekly training load.
+
+![Switching to kilometers, comparing four-week running pace and reviewing twelve weeks of training load](edgefit-trends.gif)
+
+</details>
+
+<details>
+<summary><strong>Activities · How did I split my time between running and strength?</strong> (13 seconds)</summary>
+
+Filter the last four weeks by sport to see the dates and durations of six runs and four strength sessions.
+
+![Filtering the activity log by date, then switching between running and strength](edgefit-activities.gif)
+
+</details>
 
 Infrastructure
 --------------
 
-![Ask EdgeFit uses a local SQLite profile. Python routes questions to training rules or checks weekly totals through OpenShell before asking Ollama to generate an answer.](docs/infrastructure.svg)
-
-[View the D2 source](docs/infrastructure.d2)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/infrastructure.png">
+  <img src="docs/infrastructure.svg" alt="Python reads workouts from SQLite. Training rules can answer directly. For generated answers, OpenShell reviews weekly totals before Ollama runs a local model.">
+</picture>
 
 Where to start
 --------------

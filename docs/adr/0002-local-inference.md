@@ -20,4 +20,4 @@ Trade-offs
 
 On an 8 GB Mac, one generation at a time, a 2,048-token context and a 256-token output limit bound the workload. Requesting unload after each answer reduces idle memory and increases cold-start latency. The adapter has no cloud fallback, streaming or tool execution.
 
-[Set up local inference](../local-ai.md) · [Inspect the D2 source](../infrastructure.d2)
+[Set up local inference](../local-ai.md) · [View the offline workflow](../infrastructure.svg)

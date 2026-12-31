@@ -94,6 +94,6 @@ uv run --offline python -m edgefit.interfaces.evaluate
 
 Use Conventional Commits in the form `type(scope): short imperative summary`. For example, `docs(readme): lead with the dashboard walkthrough` or `fix(coach): distinguish planned classes from logged sessions`.
 
-Edit [infrastructure.d2](infrastructure.d2) and regenerate the SVG from the repository root with `d2 docs/infrastructure.d2 docs/infrastructure.svg`. The diagram renderer is optional for running EdgeFit.
+Edit [the infrastructure diagram](infrastructure.svg) directly. Its animated paths respect reduced motion settings. The SVG embeds the logos from [SQLite](https://sqlite.org/images/sqlite370_banner.gif), [Python](https://www.python.org/community/logos/), [OpenShell](https://github.com/ai-openshell/openshell/tree/main/docs/brand/assets) and [Ollama](https://github.com/ollama/ollama).
 
 [Architecture decisions](adr/) · [Local AI](local-ai.md) · [Back to EdgeFit](../README.md)
