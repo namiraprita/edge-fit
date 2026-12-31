@@ -3,8 +3,7 @@ from http.client import HTTPConnection, HTTPException
 
 from edgefit.application.benchmark import Metrics
 from edgefit.application.inference import InferenceError
-
-MODELS = ("nemotron-3-nano:4b", "gemma3:4b")
+from edgefit.infrastructure.settings import valid_tag
 
 
 class SimulatedProvider:
@@ -30,7 +29,7 @@ class SimulatedProvider:
 
 class OllamaProvider:
     def __init__(self, model: str):
-        if model not in MODELS:
+        if not valid_tag(model):
             raise ValueError("Unsupported local model")
         self.model = model
         self.metrics = Metrics()
@@ -66,11 +65,10 @@ class OllamaProvider:
             "model": self.model,
             "prompt": prompt,
             "stream": False,
+            "think": False,
             "keep_alive": 0,
             "options": {"num_ctx": 2048, "num_predict": 256, "temperature": 0},
         }
-        if self.model == "nemotron-3-nano:4b":
-            request["think"] = False
         # Direct loopback connection bypasses environment proxies and never follows redirects.
         client = HTTPConnection("127.0.0.1", 11434, timeout=120)
         try:

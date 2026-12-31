@@ -23,8 +23,9 @@ from edgefit.application.workouts import WorkoutRepository
 from edgefit.domain.analytics import weekly_report
 from edgefit.domain.planning import draft_week
 from edgefit.domain.readiness import readiness
-from edgefit.infrastructure.inference import MODELS, OllamaProvider
+from edgefit.infrastructure.inference import OllamaProvider
 from edgefit.infrastructure.openshell import OpenShellReview
+from edgefit.infrastructure.settings import installed_models
 from edgefit.infrastructure.sqlite import SQLiteWorkoutRepository
 from edgefit.interfaces.dashboard.comparison import Comparison
 
@@ -55,10 +56,15 @@ def snapshot(repository: WorkoutRepository, zone: ZoneInfo) -> dict:
 
 
 def dashboard(
-    repository: SQLiteWorkoutRepository, zone: ZoneInfo, port: int
+    repository: SQLiteWorkoutRepository,
+    zone: ZoneInfo,
+    port: int,
+    *,
+    profile: str | None = None,
 ) -> ThreadingHTTPServer:
     busy = Lock()
-    comparison = Comparison(busy)
+    models = installed_models()
+    comparison = Comparison(busy, models)
     runs = deque(maxlen=8)
 
     class Handler(BaseHTTPRequestHandler):
@@ -108,7 +114,9 @@ def dashboard(
             if self.path == "/metrics" and self.headers.get("X-EdgeFit") == "local":
                 return self.reply(200, {"busy": busy.locked(), "runs": list(runs)})
             if self.path == "/sessions" and self.headers.get("X-EdgeFit") == "local":
-                return self.reply(200, snapshot(repository, zone))
+                return self.reply(
+                    200, {**snapshot(repository, zone), "models": models, "profile": profile}
+                )
             self.reply(404, "Not found")
 
         def body(self):
@@ -122,11 +130,15 @@ def dashboard(
             return payload
 
         def ask(self, payload):
-            model = payload["model"]
+            model = payload.get("model", "")
             question = field(payload["question"], 360)
             previous = field(payload.get("previous", ""), 360)
             reply = field(payload.get("reply", ""), 320)
-            if not question or model not in MODELS or type(payload.get("remember")) is not bool:
+            if (
+                not question
+                or model not in (models or ("",))
+                or type(payload.get("remember")) is not bool
+            ):
                 raise ValueError
             today = datetime.now(zone).date()
             workouts = [
@@ -157,6 +169,10 @@ def dashboard(
                         intent=context.intent,
                         status="direct",
                     ),
+                )
+            if not models:
+                raise InferenceError(
+                    "This question needs a model. Start local Ollama and restart EdgeFit."
                 )
             memory = repository.coach_memory() if payload["remember"] else {}
             provider = OllamaProvider(model)
@@ -198,6 +214,8 @@ def dashboard(
                 try:
                     payload = self.body()
                     if self.path == "/compare":
+                        if len(models) < 2:
+                            return self.reply(400, "Comparison needs two local models.")
                         if payload.get("mode") == "stop":
                             comparison.cancel()
                         elif payload.get("mode") not in ("quick", "full"):
@@ -233,7 +251,7 @@ def dashboard(
                 params = parse_qs(url.query)
                 day = date.fromisoformat(params["week"][0])
                 model = params["model"][0]
-                if model not in MODELS or day.weekday() != 0:
+                if model not in models or day.weekday() != 0:
                     raise ValueError
                 workouts = repository.list_all()
                 question = params.get("question", ["week"])[0]

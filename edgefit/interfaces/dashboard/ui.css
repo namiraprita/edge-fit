@@ -1394,3 +1394,21 @@ strong.scoreHead::before,
     font-size: 12px;
   }
 }
+
+#profileLabel {
+  margin: -8px 0 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#chatModel,
+#model,
+#planModel {
+  max-width: 100%;
+  min-width: 0;
+}
+.scoreHead,
+#modelLegend,
+#testStatus,
+#answers strong {
+  overflow-wrap: anywhere;
+}

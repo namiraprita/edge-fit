@@ -1,331 +1,66 @@
 # EdgeFit
 
-Explore workouts, plan training and compare local AI models on your own machine.
+**“I have Barry’s tomorrow. Should I train or rest today?”**
 
-![EdgeFit walkthrough showing whether to rest before Barry’s, a plant-based dinner suggestion, the training planner, recovery check-in and local model comparison](docs/edgefit-walkthrough.gif)
+My running log can show a quiet week even when I’ve been to Barry’s, lifted weights and trained Muay Thai. I built EdgeFit because I wanted to see those sessions alongside my runs, yoga and boxing before deciding what to do next.
 
-*Silent demo with synthetic workouts and a fictional profile. The dinner suggestion and benchmark come from local runs. Model wait time is shortened.*
+I also wanted to learn AI infrastructure by building something I’d use. On my M2 MacBook Air with 8 GB of unified memory, I run one model at a time. That constraint got me thinking about when a question actually needs a model.
 
-## Local development
+In this walkthrough, a rule checks today’s training log and suggests rest. A local model handles the follow-up about dinner using saved food preferences. You can open the context behind either answer.
 
-Use Python 3.12 and uv from the repository root.
+![Silent EdgeFit walkthrough showing a rest decision before Barry’s, a plant-based dinner suggestion, training plans, recovery and local model comparisons](docs/edgefit-walkthrough.gif)
+
+*The athlete and workouts are fictional. The model response and benchmark came from local runs. I shortened the wait for the response.*
+
+## Run it locally
+
+With Python 3.12 and [uv](https://docs.astral.sh/uv/) installed, run these commands from the repository root.
 
 ```sh
 uv sync --locked
+uv run --offline python -m edgefit.interfaces.demo
+```
+
+Open [the demo dashboard](http://127.0.0.1:8768). Start in **Overview**, then try the question above in **Ask EdgeFit**. The demo creates a temporary database with recent sample workouts and removes it when you stop the server with Ctrl-C. If the port is taken, add `--port 8769` and open [the alternate address](http://127.0.0.1:8769).
+
+The first sync may download dependencies. The demo, charts, recovery rules and tests work offline without a wearable, an account or a model. The GIF includes optional AI features and a completed benchmark.
+
+## Bring your own training log
+
+Choose a profile name and the time zone of your export. This example uses a Garmin CSV with distances in kilometres. Change the unit to match your file.
+
+```sh
+uv run --offline python -m edgefit.interfaces.cli --profile runner import-csv ~/Downloads/Activities.csv --timezone UTC --distance-unit km
+uv run --offline python -m edgefit.interfaces.cli --profile runner dashboard --timezone UTC
+```
+
+Open [your dashboard](http://127.0.0.1:8765). Each named profile gets its own SQLite file for workouts, recovery readings and coaching notes. Use the same profile on each command. Existing users can keep using `--personal`. The [full guide](docs/usage.md) also covers JSON, FIT, optional Garmin sync and weekly reports.
+
+Keep exports and keys outside Git. SQLite files are unencrypted. Profiles separate records on a trusted computer and provide no access control. The dashboard listens on loopback. Keep it off public networks.
+
+## Choose a local model
+
+EdgeFit uses Ollama for local generation. Install a text model that fits your machine and run Ollama locally with cloud features disabled. Dashboard generation also requires the [OpenShell gateway and review sandbox](docs/adr/0006-openshell.md). The sandbox checks weekly totals. The host retrieves context and calls the model.
+
+At startup, the dashboard reads installed tags from local Ollama, smallest first by model file size. To restrict and order the choices, set `EDGEFIT_MODELS` to a comma-separated list of installed tags. The first available tag is the default. **Local AI** compares the first two. A single model is enough for chat.
+
+```sh
+ollama list
+# Example only. Replace these tags with models installed on your machine.
+EDGEFIT_MODELS="nemotron-3-nano:4b,gemma3:4b" uv run --offline python -m edgefit.interfaces.demo
+```
+
+EdgeFit never pulls a model. Restart the dashboard after changing the model list. See [configuration and examples](docs/usage.md) for the CLI and sandbox settings.
+
+## What I measure
+
+I use the same synthetic questions to compare latency, memory, speed and answers that EdgeFit withholds. One failure taught me why this matters. A model described a workout as already scheduled even though the test athlete had no calendar. The dashboard lets you review the original answer against its evidence.
+
+```sh
+uv run --offline python -m edgefit.interfaces.evaluate
 uv run --offline pytest -q
-uv run --offline ruff check .
-uv run --offline ruff format --check .
 ```
 
-After the initial sync, tests use synthetic sessions and run without Docker,
-Garmin access or model downloads. Keep private exports under the ignored
-`data/` directory and credentials in an untracked `.env`.
+The first command checks routing on [50 regression questions](examples/coaching.tsv). It doesn’t measure whether a generated answer is correct. The [benchmark notes](docs/m2-benchmark.md) describe my original hardware experiments.
 
-Read the decisions on [package boundaries](docs/adr/0001-modular-monolith.md)
-and [local inference](docs/adr/0002-local-inference.md).
-
-## Try the synthetic workouts
-
-Run these commands from the repository root after setup.
-
-```sh
-uv run --offline python -m edgefit.interfaces.cli --db data/demo.sqlite3 import examples/synthetic.json
-uv run --offline python -m edgefit.interfaces.cli --db data/demo.sqlite3 list
-```
-
-The first import inserts six sessions into a new demo database. Repeating
-it skips all six. Without `--db`, the CLI uses `data/edgefit.sqlite3`.
-Keep the demo separate from personal records. SQLite files are unencrypted.
-
-Use a JSON array like [the synthetic example](examples/synthetic.json).
-Each object needs a stable UUID string in `id`, a [sport](edgefit/domain/workout.py)
-value, an ISO 8601 `started_at` with a UTC offset, and positive whole
-`duration_seconds`. The CLI lists sessions chronologically in UTC.
-A malformed record or an existing ID with conflicting fields rejects the
-entire batch. Different IDs represent separate sessions even if fields match.
-
-See [the storage decision](docs/adr/0003-workout-storage.md).
-
-## Compare training weeks
-
-After importing the demo, choose any date in a Monday–Sunday week.
-
-```sh
-uv run --offline python -m edgefit.interfaces.cli --db data/demo.sqlite3 summary --week 2025-01-06 --timezone Asia/Jakarta
-```
-
-The compact JSON reports sessions, distinct active days and duration in seconds
-for the selected week, its sports and the preceding week. Change is current
-minus previous. In this example, six synthetic records split into five sessions
-in the previous week and one Muay Thai session in the selected week.
-
-The reporting zone defaults to UTC. Use an IANA zone to group by local dates.
-Only recorded sessions count. Missing imports and partial weeks can look like
-declines. See [weekly analytics](docs/adr/0004-weekly-analytics.md).
-
-## Preview weekly insights offline
-
-After importing the demo, run the simulated provider.
-
-```sh
-uv run --offline python -m edgefit.interfaces.cli --db data/demo.sqlite3 insights --week 2025-01-06
-```
-
-The default preview formats recorded totals deterministically. It makes no
-network requests. Add `--timezone Asia/Jakarta` to select a reporting zone.
-
-For a future native Ollama installation, explicitly add `--provider ollama`
-and optionally `--model gemma3:4b` (default `nemotron-3-nano:4b`). Use an
-already installed local Q4 model and disable cloud features on the server.
-The adapter sends only the weekly aggregate report and instructions to
-127.0.0.1:11434. It never pulls models or retries with another provider.
-
-See [the inference decision](docs/adr/0005-weekly-insights.md).
-
-## Benchmark weekly inference
-
-Use the synthetic demo above to check the runner without a model.
-
-```sh
-uv run --offline python -m edgefit.interfaces.cli --db data/demo.sqlite3 benchmark --week 2025-01-06 --runs 3
-```
-
-The simulated provider times Python formatting only. Model metrics are null.
-For a later native comparison, repeat the same command separately with
-`--provider ollama --model nemotron-3-nano:4b` and
-`--provider ollama --model gemma3:4b`. Keep the database, week, timezone and
-run count identical. Both models must already be installed locally.
-
-Each invocation runs 1–30 sequential requests (default 3) on one fixed
-prompt. JSON includes samples and medians, omitting the prompt and output.
-Elapsed time covers the complete provider call including load and local HTTP,
-excluding database access and prompt creation. Ollama receives an unload
-request after each generation. OS caching may still affect repeated runs.
-
-Generation tokens per second uses Ollama's generated token count divided by
-generation time alone. Missing counters or unusable rates remain null and
-are excluded from the rate median. Prompt bytes measure payload text size,
-not model tokens. This runner does not measure memory, Metal use, time to
-first token or response quality.
-
-## OpenShell weekly review
-
-On the configured Mac, with the EdgeFit gateway, sandbox and Ollama running,
-try the synthetic report through the offline review worker.
-
-```sh
-.venv/bin/python -m edgefit.interfaces.cli --db data/demo.sqlite3 insights \
-  --week 2025-01-06 --sandbox --provider ollama --model gemma3:4b
-```
-
-See [local gateway setup and restart](docs/adr/0006-openshell.md).
-
-## Personal workouts
-
-Keep original exports outside the checkout. The commands below use a separate
-per-user database by default. Choose the IANA timezone matching the export.
-These paths and dates are examples.
-
-```sh
-.venv/bin/python -m edgefit.interfaces.cli import-csv ~/Downloads/Activities.csv --timezone Europe/London
-.venv/bin/python -m edgefit.interfaces.cli import-fit ~/Downloads/activity.fit
-.venv/bin/python -m edgefit.interfaces.cli import-fit ~/Downloads/activity.zip --sport muay_thai
-.venv/bin/python -m edgefit.interfaces.cli --personal summary --week 2025-01-06 --timezone Europe/London
-```
-
-The optional online sync uses the [Garmin Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/).
-Generate a personal key in Garmin Connect. Run the following in a local
-terminal and enter it at the hidden prompt. On macOS you can also open
-`scripts/garmin-sync.command`. Never include a key in a command line, issue,
-chat, fixture or commit. Revoke exposed keys in Garmin Connect.
-
-```sh
-.venv/bin/python -m edgefit.interfaces.cli sync-garmin --limit 30
-```
-
-Use `--personal` before list, summary or insights to read that database.
-The original JSON demo and default simulated provider stay independent.
-See [storage, privacy and import limits](docs/adr/0007-device-imports.md).
-
-## Local training dashboard
-
-From the repository root, choose a database and a reporting timezone.
-Use this demo command after importing the synthetic example above.
-
-```sh
-.venv/bin/python -m edgefit.interfaces.cli --db data/demo.sqlite3 dashboard --timezone UTC
-```
-
-To view your personal workouts, stop the demo with Ctrl-C and run the
-following with your own IANA timezone.
-
-```sh
-.venv/bin/python -m edgefit.interfaces.cli --personal dashboard --timezone Europe/London
-```
-
-Open [EdgeFit](http://127.0.0.1:8765). The last week is anchored to the
-latest recorded session. Change the period or select a bar to review a week.
-Activity filters apply to the displayed period. Running volume uses elapsed
-time. Missing imports can produce empty weeks.
-
-Refresh reads SQLite again. To fetch new Garmin summaries, sync separately.
-Select a week and workout on Overview for a next step, meal idea and context.
-Recovery check-ins and plant-based preferences stay in the browser tab.
-Planner looks for sports logged on two distinct matching weekdays within
-56 days. It proposes up to four sessions starting tomorrow, spacing activities
-other than walking and yoga. Unfilled days are rest placeholders. These are
-scheduling heuristics. They cannot measure intensity or guarantee readiness.
-
-Connect my week, Review this workout, Plant-based recipe and Explain my plan
-each request one optional local answer. Each request sends weekly totals through
-the [OpenShell review](docs/adr/0006-openshell.md) and calls the selected
-local Ollama model. The host adds a sport and rounded duration or the draft
-sport names. Check-ins, vitals and meal preferences stay out of prompts.
-The model can make mistakes. Limited text checks catch some off-topic answers.
-It cannot change your draft. No automatic model requests run on page load.
-See [sports nutrition](https://medlineplus.gov/ency/article/002458.htm) and
-[recovery](https://medlineplus.gov/ency/patientinstructions/000807.htm).
-
-The server listens on loopback without user authentication. Other local
-processes can access it. Use it on a trusted device and stop with Ctrl-C.
-Do not forward the port. The server serves only the bundled UI and dedicated
-data routes. Personal data stays outside the source tree.
-
-## Ask EdgeFit and local memory
-
-Open [Ask EdgeFit](http://127.0.0.1:8765/#ask). Chat, weekly recaps and the
-planner default to Nemotron 3 Nano 4B. Switching to Gemma 3 4B in any of
-these views updates all three for the current tab until reload.
-Expand **Workout context & memory** to check the
-records supplied. The label shows the selected intent and whether a local
-model or a rule answered. A CPU classifier compares words and word pairs
-against short labeled examples using TF-IDF cosine similarity. Explicit
-checks handle clinical and vitamin requests first. Sport names, follow-ups
-and calendar periods narrow retrieval to up to six matches in eight weeks. Upcoming
-classes use recent history across sports. General vitamin questions use
-offline food examples from NIH guidance on [vitamin D](https://ods.od.nih.gov/factsheets/VitaminD-Consumer/),
-[vitamin B12](https://ods.od.nih.gov/factsheets/VitaminB12-Consumer/) and
-[vitamin C](https://ods.od.nih.gov/factsheets/VitaminC-Consumer/).
-These examples use no personal notes or workout records. Missing
-history and some medical questions get direct responses without inference.
-Review answers against the log, especially for incomplete imports.
-
-**Save memory** replaces four optional notes in the active SQLite database.
-They cover goals, schedule, food preferences and feedback. Notes are plain
-text and shared by clients using that database. **Forget all** removes
-those notes and clears this tab. **Clear chat** leaves saved notes intact.
-Other open tabs may still display prior answers. Reload to clear them.
-No workout is edited. Avoid secrets. Use 160 UTF-8 bytes per note and
-360 per question. Choosing whether to include saved memory starts a fresh chat.
-
-Chat requests use the same single-model lock as recaps. OpenShell checks
-totals for the latest nonempty week. On the host, the selected Ollama model
-receives limited workout context, your question, the prior question and a
-short excerpt of its answer, plus enabled notes. The sandbox does not
-validate generated advice. EdgeFit keeps the transcript in the tab and
-records only model performance counters and request type in server memory.
-The coach cannot execute commands or update notes.
-
-## Coaching regression checks
-
-Run the 50 synthetic questions locally from the project root.
-
-```sh
-.venv/bin/python -m edgefit.interfaces.evaluate
-.venv/bin/python -m edgefit.interfaces.evaluate --model gemma3:4b --limit 1
-.venv/bin/python -m edgefit.interfaces.evaluate --model nemotron-3-nano:4b --limit 1
-```
-
-The first command checks intent labels without a model. Optional live runs use
-OpenShell and Ollama sequentially, with synthetic sessions and empty memory.
-Pause dashboard generations while using this separate process. The limit is
-per generated category. Omit it for every eligible question. The runner reports
-routing matches, direct answers, elapsed time, withheld outputs and service
-errors. Inspect returned answers for relevance. Passing the checks cannot
-prove that an answer is true. The labeled examples in examples/coaching.tsv
-are regression cases used during development, not a blind accuracy benchmark.
-
-Recovery uses local readiness calculations. Raw readings stay out of prompts.
-Generated answers are screened for unsupported numbers, selected unsafe claims
-and omitted requested weekdays. When a draft fails, the app can show recorded
-sessions or a simple schedule around one fixed day. These checks are limited
-to recognized wording and do not catch every unsupported statement.
-
-## Recovery, trends and local inference
-
-Open Recovery for a seven-day view and a daily check-in. These suggestions
-use simple rules and public nutrition guidance. They do not assess readiness,
-diagnose deficiencies or prescribe supplements. Check-in choices stay in
-the page. Reference links open external sites only when selected.
-
-Trends uses timer time divided by distance. Miles and kilometres are
-display choices. Specify the original CSV unit explicitly when importing,
-for example with `import-csv ~/Downloads/Activities.csv --timezone UTC --distance-unit mi`.
-Track distances are used only when consistent with the recorded pace.
-The optional comparison excludes runs slower than three times the median
-time per unit distance in the selected period. It leaves storage unchanged.
-
-Reimporting matching sessions can fill missing measurements without adding
-new workouts. The Garmin adapter reads reported zone times in seconds.
-Weekly load is a local estimate computed by summing zone minutes times
-zone number. Gaps and unclassified time reduce coverage. Use the estimate
-as a descriptive trend only. Zone definitions can vary by device and sport.
-
-## Local AI comparison
-
-Open [Local AI](http://127.0.0.1:8765/#monitor) to compare Gemma and Nemotron.
-Quick takes the first two eligible questions per generated intent. Full uses
-every eligible question. Direct answers are excluded. The models alternate
-who goes first on each question. Each generation requests unload afterward.
-Only one model runs at a time. The comparison reserves dashboard inference
-until it finishes or you stop it after the active answer. The rest of the
-dashboard remains accessible.
-
-Both models use the same synthetic workouts, question and previous question.
-Saved notes, personal records and previous model replies are excluded.
-The server keeps only the current comparison in memory. Export JSON before
-rerunning, restarting the server or reloading the tab to preserve ratings.
-The export includes synthetic raw responses, including withheld answers.
-The separate recent-request table keeps performance data for eight ordinary
-dashboard requests without storing those prompts or replies.
-
-Automated comparisons use only matched, successful generations. Elapsed time
-includes OpenShell, model loading and inference. Resident memory is the
-highest sampled sum of Ollama process RSS in macOS ps. Allocation is the
-highest size reported by Ollama for the active model. Samples can miss
-spikes, RSS can double count shared pages, and the measures overlap.
-Manual ratings and unsupported-claim reviews show their own denominators.
-The calendar filter highlights possible invented scheduling claims. Check
-each response against the supplied context before counting it as an error.
-
-## Daily readiness
-
-After your wearable has synced with Garmin, run the following from a terminal.
-The recovery sync is separate from the activity sync. Use your Garmin calendar
-timezone or omit the flag to use the computer's local date.
-
-```sh
-.venv/bin/python -m edgefit.interfaces.cli sync-recovery --timezone America/New_York
-```
-
-On macOS you can also open `scripts/garmin-recovery.command`. Enter the
-Personal API key only at the hidden prompt. Refresh the private dashboard
-and open Recovery. The sync reads the current date and 28 prior days from
-Garmin. It stores only calendar date, sleep seconds excluding naps, daily
-resting heart rate and mean overnight HRV in the personal SQLite database.
-Records persist across syncs. Missing fields preserve earlier values for that
-date. Missing days stay blank. No readiness inputs are added to AI prompts.
-
-EdgeFit compares each current reading with at least seven available prior
-values. It flags shorter sleep, higher resting pulse or lower HRV when the
-reading is in that direction relative to at least 80% of the observed days.
-These are product heuristics, not diagnostic thresholds. Ties are excluded
-from the count of readings exceeded. Missing signals reduce confidence.
-The dashboard shows the underlying observations and explains its suggestions.
-Training context includes active days, yesterday's activities and measured
-time in zones 4–5. The check-in stays in browser memory and resets on reload.
-No readiness score, supplement dose or medical clearance is derived.
-
-References include [Garmin Personal API](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/),
-[MedlinePlus on rest](https://medlineplus.gov/ency/patientinstructions/000807.htm)
-and [the American Heart Association on resting pulse](https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse/).
+For a code walkthrough, follow the [workout model](edgefit/domain/workout.py), [intent classifier](edgefit/application/intent.py), [coaching logic](edgefit/application/coach.py) and [local inference adapter](edgefit/infrastructure/inference.py). The [architecture decisions](docs/adr/) explain the trade-offs.

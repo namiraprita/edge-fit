@@ -5,12 +5,15 @@ from unittest.mock import patch
 import pytest
 
 from edgefit.application.inference import InferenceError
-from edgefit.infrastructure.inference import MODELS, OllamaProvider
+from edgefit.infrastructure.inference import OllamaProvider
 from edgefit.interfaces.cli.__main__ import main
+
+MODELS = ("local-a:small", "team/model-b:q4")
 
 
 @pytest.fixture
-def http():
+def http(monkeypatch):
+    monkeypatch.setattr("edgefit.infrastructure.settings.installed_models", lambda: MODELS)
     with patch("edgefit.infrastructure.inference.HTTPConnection") as connection:
         yield connection
 

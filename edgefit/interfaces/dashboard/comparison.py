@@ -14,7 +14,7 @@ from uuid import uuid4
 from edgefit.application.coach import Coach, evidence
 from edgefit.application.inference import InferenceError, weekly_insights
 from edgefit.domain.analytics import weekly_report
-from edgefit.infrastructure.inference import MODELS, OllamaProvider
+from edgefit.infrastructure.inference import OllamaProvider
 from edgefit.infrastructure.openshell import OpenShellReview
 from edgefit.interfaces.evaluate import NOW, ZONE, cases, sessions
 
@@ -127,12 +127,12 @@ def measure(item, model, report):
     )
 
 
-def paired(results):
+def paired(results, models):
     """Exclude failed or incomplete pairs from both sides of every comparison."""
     complete = Counter(r["id"] for r in results if "error" not in r)
     summary = {}
-    for model in MODELS:
-        rows = [r for r in results if r["model"] == model and complete[r["id"]] == len(MODELS)]
+    for model in models:
+        rows = [r for r in results if r["model"] == model and complete[r["id"]] == len(models)]
         values = {}
         for key in ("elapsed_ms", "tokens_per_second", "rss", "size", "load_ms"):
             samples = [r[key] for r in rows if r[key] is not None]
@@ -146,20 +146,21 @@ def paired(results):
 
 
 class Comparison:
-    def __init__(self, busy):
+    def __init__(self, busy, models):
+        self.models = tuple(models[:2])
         self.busy = busy
         self.guard = Lock()
         self.stop = Event()
-        self.state = dict(status="idle", results=[], questions=[], models=list(MODELS))
+        self.state = dict(status="idle", results=[], questions=[], models=list(self.models))
 
     def snapshot(self):
         with self.guard:
             data = {**self.state, "results": list(self.state["results"])}
-        data["summary"] = paired(data["results"])
+        data["summary"] = paired(data["results"], self.models)
         return data
 
     def start(self, mode):
-        if mode not in ("quick", "full"):
+        if len(self.models) != 2 or mode not in ("quick", "full"):
             raise ValueError
         if not self.busy.acquire(blocking=False):
             return False
@@ -174,7 +175,7 @@ class Comparison:
                     questions=questions,
                     routing=routing,
                     results=[],
-                    models=list(MODELS),
+                    models=list(self.models),
                 )
             Thread(target=self.run, args=(questions,), daemon=True).start()
         except Exception:
@@ -193,7 +194,7 @@ class Comparison:
         try:
             report = weekly_report(sessions(), NOW.date(), ZONE)
             for i, item in enumerate(questions):
-                for model in MODELS if i % 2 == 0 else MODELS[::-1]:
+                for model in self.models if i % 2 == 0 else self.models[::-1]:
                     with self.guard:
                         if self.stop.is_set():
                             status = "stopped"

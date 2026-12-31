@@ -63,6 +63,7 @@
           </button>
         </div>
       </div>
+      <p id="profileLabel" class="muted" hidden></p>
       <p id="notice" role="status">Reading local workouts…</p>
       <div id="home" hidden>
         <button id="jump">Read your workout recap ↓</button>
@@ -118,11 +119,8 @@
           </div>
           <p id="summary" aria-live="polite"></p>
           <div class="aiControls">
-            <select id="model" aria-label="Local AI model">
-              <option value="nemotron-3-nano:4b" selected>Nemotron 3 Nano 4B</option>
-              <option value="gemma3:4b">Gemma 3 4B</option>
-            </select>
-            <span>On this Mac</span>
+            <select id="model" aria-label="Local AI model"></select>
+            <span>Local only</span>
           </div>
         </section>
       </div>
@@ -420,9 +418,7 @@
           <div id="scoreGrid"></div>
           <div class="mapTitle">
             <strong>Checks by question</strong
-            ><span class="muted"
-              >Left half · Nemotron &nbsp; Right half · Gemma</span
-            >
+            ><span class="muted" id="modelLegend"></span>
           </div>
           <div id="questionMap"></div>
           <div class="mapKey">
@@ -443,7 +439,7 @@
               allocation reported by Ollama. Resident memory samples sum the RSS
               of local Ollama processes roughly every 350 ms and may include
               shared pages or miss short spikes. Neither figure measures total
-              Mac memory pressure.
+              system memory pressure.
             </p>
             <p>
               Automatic checks flag some unsupported numbers, health claims or

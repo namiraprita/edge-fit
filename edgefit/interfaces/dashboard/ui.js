@@ -515,8 +515,17 @@ $("focus").onchange = coaching;
 $("jump").onclick = () => $("review").scrollIntoView();
 $("goPlan").onclick = () => view("planner");
 $("checkin").onclick = () => view("recovery");
-$("planModel").innerHTML = $("model").innerHTML;
-$("chatModel").innerHTML = $("model").innerHTML;
+function configureModels(tags) {
+  const previous = $("model").value;
+  for (const id of ["model", "planModel", "chatModel"]) {
+    const select = $(id);
+    select.replaceChildren(...tags.map((tag) => new Option(tag, tag)));
+    if (!tags.length) select.add(new Option("Local rules only", ""));
+    if (tags.includes(previous)) select.value = previous;
+    select.disabled = tags.length < 2;
+  }
+  for (const id of Object.keys(prompts)) $(id).hidden = !tags.length;
+}
 for (const id of ["model", "planModel", "chatModel"])
   $(id).onchange = () => {
     $("chatModel").value =
@@ -570,6 +579,11 @@ async function refresh() {
     const response = await fetch("/sessions", { headers });
     if (!response.ok) throw Error();
     const result = await response.json();
+    configureModels(result.models);
+    $("profileLabel").hidden = !result.profile;
+    $("profileLabel").textContent = result.profile
+      ? "Profile · " + result.profile
+      : "";
     draft = result.draft;
     zone = result.zone;
     if (today !== Date.parse(result.today)) {
@@ -959,7 +973,7 @@ setInterval(() => {
 }, 60000);
 
 function chatHeading() {
-  $("range").textContent = "Private on this Mac · One model at a time";
+  $("range").textContent = "Private on this device · One model at a time";
 }
 const memoryInputs = [...$("memoryForm").querySelectorAll("input,textarea")];
 let lastTurn = {},
@@ -1006,7 +1020,7 @@ async function memoryRequest(save = false, forget = false) {
     if (save) clearConversation();
     $("memoryStatus").textContent = Object.keys(values).length
       ? save
-        ? "Saved on this Mac. Started a fresh chat."
+        ? "Saved locally. Started a fresh chat."
         : "Saved memory loaded."
       : "No saved notes.";
     $("saveMemory").disabled = $("forget").disabled = false;
@@ -1079,7 +1093,9 @@ $("questionForm").onsubmit = async (e) => {
     return;
   }
   $("send").disabled = $("question").disabled = true;
-  $("chatStatus").textContent = "Checking the log and asking " + model + "…";
+  $("chatStatus").textContent = model
+    ? "Checking the log and asking " + model + "…"
+    : "Checking your local log…";
   $("starters").hidden = true;
   const user = message("You", question);
   user.scrollIntoView({ block: "nearest" });
@@ -1123,8 +1139,6 @@ $("questionForm").onsubmit = async (e) => {
 };
 
 // Synthetic evaluations are isolated from the personal workout and memory APIs.
-const shortName = (model) =>
-  model.startsWith("gemma") ? "Gemma 3 4B" : "Nemotron 3 Nano 4B";
 const elapsed = (ms) => (ms == null ? "—" : (ms / 1000).toFixed(2) + " s");
 const gib = (bytes) =>
   bytes == null ? "—" : (bytes / 2 ** 30).toFixed(2) + " GiB";
@@ -1179,7 +1193,7 @@ function scoreBoard() {
   const grid = $("scoreGrid");
   grid.replaceChildren(element("span", "Measure", "scoreHead"));
   const values = models.map((m, i) => {
-    grid.append(element("strong", shortName(m), "scoreHead model" + i));
+    grid.append(element("strong", m, "scoreHead model" + i));
     return { ...summary[m], ...assessment(m) };
   });
   for (const [title, key, format, scale] of [
@@ -1256,9 +1270,7 @@ function questionMap() {
       const title =
         q.question +
         " · " +
-        comparison.models
-          .map((m, i) => shortName(m) + " " + statuses[i])
-          .join(" · ");
+        comparison.models.map((m, i) => m + " " + statuses[i]).join(" · ");
       button.title = title;
       button.setAttribute("aria-label", title);
       button.style.background =
@@ -1283,7 +1295,7 @@ function questionMap() {
 function answerCard(item, m, i) {
   const r = comparison.results.find((v) => v.id === item.id && v.model === m);
   const card = element("article", undefined, "model" + i);
-  card.append(element("strong", shortName(m)));
+  card.append(element("strong", m));
   if (!r || r.error) {
     card.append(
       element(
@@ -1323,7 +1335,7 @@ function answerCard(item, m, i) {
   const key = m + "/" + item.id;
   const rating = ratings.get(key) || { score: 0, claim: "" };
   const select = element("select");
-  select.setAttribute("aria-label", shortName(m) + " usefulness");
+  select.setAttribute("aria-label", m + " usefulness");
   [
     "Rate usefulness",
     "1 · Unusable",
@@ -1334,7 +1346,7 @@ function answerCard(item, m, i) {
   ].forEach((t, n) => select.add(new Option(t, n)));
   select.value = rating.score;
   const check = element("select");
-  check.setAttribute("aria-label", shortName(m) + " factual review");
+  check.setAttribute("aria-label", m + " factual review");
   check.add(new Option("Review claims", ""));
   check.add(new Option("No unsupported claim found", "clear"));
   check.add(new Option("Unsupported claim found", "unsupported"));
@@ -1433,7 +1445,11 @@ async function updateComparison(mode) {
     }
     const active = ["running", "stopping"].includes(data.status);
     $("runSuite").hidden = active;
-    $("runSuite").disabled = false;
+    $("runSuite").disabled = data.models.length < 2;
+    $("modelLegend").textContent =
+      data.models.length === 2
+        ? "Left · " + data.models[0] + " / Right · " + data.models[1]
+        : "";
     $("stopSuite").hidden = !active;
     $("stopSuite").disabled = data.status === "stopping";
     $("suiteMode").disabled = active;
@@ -1452,13 +1468,12 @@ async function updateComparison(mode) {
         total +
         " responses" +
         (data.active
-          ? " · " +
-            shortName(data.active.model) +
-            " · Question " +
-            data.active.id
+          ? " · " + data.active.model + " · Question " + data.active.id
           : "") +
         (errors ? " · " + errors + " errors" : "")
-      : "Compare the same prompts on both models. No personal workouts or saved memory.";
+      : data.models.length < 2
+        ? "Comparison requires two local models. Restart EdgeFit after installing them."
+        : "Compare " + data.models.join(" and ") + " on synthetic workouts.";
     $("testMeta").textContent = total
       ? data.routing.correct +
         "/" +

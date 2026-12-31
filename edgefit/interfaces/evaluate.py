@@ -12,8 +12,9 @@ from edgefit.application.coach import Coach, evidence
 from edgefit.application.inference import InferenceError, weekly_insights
 from edgefit.domain.analytics import weekly_report
 from edgefit.domain.workout import Measurements, Sport, Workout
-from edgefit.infrastructure.inference import MODELS, OllamaProvider
+from edgefit.infrastructure.inference import OllamaProvider
 from edgefit.infrastructure.openshell import OpenShellReview
+from edgefit.infrastructure.settings import select_model
 
 CASES = Path(__file__).resolve().parents[2] / "examples/coaching.tsv"
 NOW = datetime(2026, 2, 4, 12, tzinfo=UTC)
@@ -45,11 +46,16 @@ def cases():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=MODELS, help="Also run local answer checks")
+    parser.add_argument("--model", help="Also run local answer checks")
     parser.add_argument("--limit", type=int, help="Maximum generations for each intent")
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("limit must be positive")
+    if args.model:
+        try:
+            args.model = select_model(args.model)
+        except InferenceError as exc:
+            parser.error(str(exc))
     rows = sessions()
     report = weekly_report(rows, NOW.date(), ZONE)
     suite = cases()

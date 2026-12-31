@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sqlite3
 import sys
 import warnings
@@ -17,8 +18,9 @@ from edgefit.application.workouts import import_device_sessions, import_workouts
 from edgefit.domain.workout import Sport, Workout
 from edgefit.infrastructure.fit import read_fit
 from edgefit.infrastructure.garmin import fetch_activities, fetch_readings, read_csv
-from edgefit.infrastructure.inference import MODELS, OllamaProvider, SimulatedProvider
+from edgefit.infrastructure.inference import OllamaProvider, SimulatedProvider
 from edgefit.infrastructure.openshell import OpenShellReview
+from edgefit.infrastructure.settings import private_database, select_model
 from edgefit.infrastructure.sqlite import SQLiteWorkoutRepository
 
 
@@ -53,6 +55,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="edgefit")
     storage = parser.add_mutually_exclusive_group()
     storage.add_argument("--db", type=Path)
+    storage.add_argument("--profile", help="Named private database for one athlete")
+    timezone = os.environ.get("EDGEFIT_TIMEZONE", "UTC")
     storage.add_argument(
         "--personal", action="store_true", help="Use the private user database"
     )
@@ -67,11 +71,15 @@ def main(argv: list[str] | None = None) -> None:
     fit.add_argument("--sport", type=Sport, choices=list(Sport))
     sync = commands.add_parser("sync-garmin", help="Fetch recent Garmin activity summaries")
     health = commands.add_parser("sync-recovery", help="Sync 29 days of daily Garmin readings")
-    health.add_argument("--timezone", help="Garmin calendar timezone (default system local)")
+    health.add_argument(
+        "--timezone",
+        default=os.getenv("EDGEFIT_TIMEZONE"),
+        help="Garmin calendar timezone (default system local)",
+    )
     sync.add_argument("--limit", type=int, default=30)
     commands.add_parser("list")
     web = commands.add_parser("dashboard", help="Serve the local training dashboard")
-    web.add_argument("--timezone", default="UTC")
+    web.add_argument("--timezone", default=timezone)
     web.add_argument("--port", type=int, default=8765)
     summary = commands.add_parser("summary", help="Compare two calendar weeks as compact JSON")
     insights = commands.add_parser("insights", help="Preview or generate a weekly recap")
@@ -90,11 +98,13 @@ def main(argv: list[str] | None = None) -> None:
             help="Any date in the target week (YYYY-MM-DD)",
         )
         command.add_argument(
-            "--timezone", default="UTC", help="IANA reporting zone (default UTC)"
+            "--timezone",
+            default=timezone,
+            help="IANA reporting zone (defaults to EDGEFIT_TIMEZONE or UTC)",
         )
     for command in (insights, bench):
         command.add_argument("--provider", choices=("simulated", "ollama"), default="simulated")
-        command.add_argument("--model", choices=MODELS)
+        command.add_argument("--model", help="Installed local Ollama tag")
     args = parser.parse_args(argv)
     try:
         private_import = args.command in (
@@ -104,15 +114,8 @@ def main(argv: list[str] | None = None) -> None:
             "sync-recovery",
         )
         if args.db is None:
-            if args.personal or private_import:
-                home = (
-                    Path.home() / "Library/Application Support"
-                    if sys.platform == "darwin"
-                    else Path.home() / ".local/share"
-                )
-                folder = home / "EdgeFit"
-                folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-                args.db = folder / "workouts.sqlite3"
+            if args.personal or args.profile is not None or private_import:
+                args.db = private_database(args.profile)
             else:
                 args.db = Path("data/edgefit.sqlite3")
         if args.command == "dashboard":
@@ -121,7 +124,10 @@ def main(argv: list[str] | None = None) -> None:
             if not args.db.is_file():
                 parser.error("Database missing. Import workouts first or select --personal.")
             with dashboard(
-                SQLiteWorkoutRepository(args.db), ZoneInfo(args.timezone), args.port
+                SQLiteWorkoutRepository(args.db),
+                ZoneInfo(args.timezone),
+                args.port,
+                profile=args.profile,
             ) as http:
                 print(f"EdgeFit at http://127.0.0.1:{http.server_port}", flush=True)
                 try:
@@ -182,7 +188,7 @@ def main(argv: list[str] | None = None) -> None:
                 provider = SimulatedProvider()
                 label = "Simulated · no model loaded"
             else:
-                model = args.model or MODELS[0]
+                model = select_model(args.model)
                 provider = OllamaProvider(model)
                 label = f"Ollama · {model}"
             if args.command == "benchmark":

@@ -1,6 +1,7 @@
 """Host-side broker for one offline weekly review."""
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -20,15 +21,16 @@ class OpenShellReview:
         try:
             result = subprocess.run(
                 [
-                    str(CLI),
+                    os.environ.get("EDGEFIT_OPENSHELL")
+                    or str(CLI if CLI.is_file() else shutil.which("openshell") or "openshell"),
                     "sandbox",
                     "exec",
                     "--gateway",
-                    "edgefit",
+                    os.environ.get("EDGEFIT_GATEWAY", "edgefit"),
                     "--no-tty",
                     "--timeout",
                     "15",
-                    "edgefit-weekly",
+                    os.environ.get("EDGEFIT_SANDBOX", "edgefit-weekly"),
                     "--",
                     "/usr/local/bin/python3",
                     "-I",

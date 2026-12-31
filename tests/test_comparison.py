@@ -5,6 +5,8 @@ import pytest
 
 from edgefit.interfaces.dashboard import comparison as lab
 
+MODELS = ("alpha:1", "beta:2")
+
 
 def sample(model, n, duration=1000):
     return dict(
@@ -20,7 +22,7 @@ def sample(model, n, duration=1000):
 
 
 def test_match_only_completed_pairs_and_exclude_errors():
-    a, b = lab.MODELS
+    a, b = MODELS
     rows = [
         sample(a, 1),
         sample(b, 1),
@@ -31,7 +33,7 @@ def test_match_only_completed_pairs_and_exclude_errors():
         sample(b, 4),
     ]
     rows[2]["flag"] = "unsupported"
-    stats = lab.paired(rows)
+    stats = lab.paired(rows, MODELS)
     assert stats[a] == dict(
         elapsed_ms=2000,
         load_ms=None,
@@ -42,7 +44,7 @@ def test_match_only_completed_pairs_and_exclude_errors():
         flags=1,
     )
     assert stats[b]["count"] == 2 and not stats[b]["flags"]
-    assert lab.paired(rows[:1])[a]["elapsed_ms"] is None
+    assert lab.paired(rows[:1], MODELS)[a]["elapsed_ms"] is None
 
 
 def test_synthetic_scope_and_quick_selection():
@@ -80,7 +82,7 @@ def test_model_size_filters_by_model(monkeypatch):
 
 def test_worker_respects_busy_lock_and_stops_after_current_answer(monkeypatch):
     busy = Lock()
-    job = lab.Comparison(busy)
+    job = lab.Comparison(busy, MODELS)
     entered, finish = Event(), Event()
 
     def pause(item, model, report):
@@ -113,11 +115,11 @@ def test_questions_are_identical_with_alternating_order(monkeypatch):
         return sample(model, item["id"])
 
     monkeypatch.setattr(lab, "measure", record)
-    job = lab.Comparison(Lock())
+    job = lab.Comparison(Lock(), MODELS)
     assert job.start("quick")
     assert job.busy.acquire(timeout=3)
     job.busy.release()
     assert job.snapshot()["status"] == "complete"
     assert len(calls) == 12
     assert calls[0][0] == calls[1][0]
-    assert [m for item, m in calls[:4]] == list(lab.MODELS) + list(reversed(lab.MODELS))
+    assert [m for item, m in calls[:4]] == list(MODELS) + list(reversed(MODELS))
