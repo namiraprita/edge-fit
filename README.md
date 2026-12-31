@@ -2,19 +2,17 @@ EdgeFit
 ========
 
 **“I have a track session tomorrow. Should I run easy or rest today?”**
-
+I've experimented/built EdgeFit to answer questions like this using my [Garmin workouts](docs/usage.md#optional-garmin-sync). Pretty much experimenting with [NVIDIA OpenShell](https://docs.nvidia.com/openshell/latest/) and small language models (SLMs) at the edge using my considerably old devices: macbook & iphone (haven't sold it yet). 
+Once the tool synced my workouts and set up the models, I can ask questions fully offline!
 ![Ask EdgeFit checks today's workout before a track session, suggests dinner and shows the planner and local model comparison](edgefit-walkthrough.gif)
-
-I built EdgeFit to answer questions like this using my [Garmin workouts](docs/usage.md#optional-garmin-sync). I’m experimenting with [NVIDIA OpenShell](https://docs.nvidia.com/openshell/latest/) and small language models (SLMs) at the edge. Once I’ve synced my workouts and set up the models, I can ask questions fully offline.
-
 Can I get useful training advice on an M2 MacBook Air with 8 GB of unified memory? That’s my first experiment. Next, I want to see what my old iPhone can handle.
 
-All three demos use fictional workouts. I shortened the model wait in the first walkthrough.
+All three demos use fictional workouts. I shortened the model wait in the first walkthrough:
 
 <details>
 <summary><strong>Trends · Am I getting faster?</strong> (16 seconds)</summary>
 
-My average pace went from 6:14 to 5:43 min/km in the demo. Compare the two four-week windows, then check heart-rate zones and weekly training load.
+My average pace went from 6:14 to 5:43 min/km in the demo (prior to my stress fracture mayhem). Compare the two four-week windows, then check heart-rate zones and weekly training load.
 
 ![Switching to kilometers, comparing four-week running pace and reviewing twelve weeks of training load](edgefit-trends.gif)
 
@@ -37,7 +35,7 @@ AI infrastructure
   <img src="docs/infrastructure.svg" alt="On an 8 GB M2 MacBook Air, Python reads Garmin workouts from SQLite. Training rules can answer directly. For generated answers, OpenShell checks weekly totals before Ollama uses Metal to run Nemotron 3 Nano 4B (NVFP4) or Gemma 3 4B (Q4_K_M). The iPhone is a planned experiment.">
 </picture>
 
-To fit within 8 GB, I run one quantized model at a time, limit the [context](https://docs.ollama.com/context-length) to 2,048 tokens and cap each answer at 256 tokens. [Ollama](https://docs.ollama.com/api/generate) unloads the model after each reply, so the next question pays the loading cost again.
+To fit within 8 GB (I know I need to upgrade), I run one quantized model at a time, limit the [context](https://docs.ollama.com/context-length) to 2,048 tokens and cap each answer at 256 tokens. [Ollama](https://docs.ollama.com/api/generate) unloads the model after each reply, so the next question pays the loading cost again.
 
 In my [first M2 benchmark](docs/m2-benchmark.md), [NVIDIA Nemotron 3 Nano 4B](https://huggingface.co/blog/nvidia/nemotron-3-nano-4b) (NVFP4) generated a median of 23.60 tokens/s and [Google Gemma 3 4B](https://ai.google.dev/gemma/docs/core/model_card_3) (Q4_K_M) reached 27.86 tokens/s. I ran each model three times on the same synthetic weekly recap.
 
@@ -60,7 +58,7 @@ In my [first M2 benchmark](docs/m2-benchmark.md), [NVIDIA Nemotron 3 Nano 4B](ht
 Where to start
 --------------
 
-| I want to… | Guide |
+| I want to | Guide |
 | --- | --- |
 | Try EdgeFit with synthetic workouts | [Run the demo](docs/usage.md#run-the-demo) |
 | Import workouts and keep profiles separate | [Profiles and imports](docs/usage.md#personal-workouts) |
