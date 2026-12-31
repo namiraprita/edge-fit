@@ -1,5 +1,10 @@
-# edge-fit
-Running edge models for offline sports/health analytics
+# EdgeFit
+
+Explore workouts, plan training and compare local AI models on your own machine.
+
+![Silent walkthrough of EdgeFit showing weekly training, a run comparison in Ask EdgeFit, the planner, a recovery check-in and local model benchmarks](docs/edgefit-walkthrough.gif)
+
+*Silent walkthrough using synthetic workouts and a recorded local benchmark. Model wait time is shortened.*
 
 ## Local development
 
