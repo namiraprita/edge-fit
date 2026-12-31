@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1290" height="260" viewBox="0 0 1290 260" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1290" height="464" viewBox="0 0 1290 464" role="img" aria-labelledby="title desc">
   <title id="title">EdgeFit local inference</title>
-  <desc id="desc">Garmin workouts enter SQLite. Python can answer directly or check weekly totals with OpenShell before using Ollama. Nemotron 3 Nano 4B and Gemma 3 4B run one at a time.</desc>
+  <desc id="desc">Garmin workouts enter SQLite. Python can answer directly or check weekly totals with OpenShell before using Ollama. On the 8 GB M2 MacBook Air, Ollama runs Nemotron 3 Nano 4B (NVFP4) or Gemma 3 4B (Q4_K_M) with Metal. An iPhone is planned.</desc>
   <style>
     text { font: 20px Arial, sans-serif; fill: #414650; text-anchor: middle }
+    .device { font-weight: bold; font-size: 23px; fill: #17181b; text-anchor: start }
+    .format { font: bold 19px Menlo, monospace; fill: #415685 }
     .node { fill: white; stroke: #9da3ae; stroke-width: 1.25 }
     .line { fill: none; stroke: #646a75; stroke-width: 1.5; marker-end: url(#arrow) }
     @media (prefers-reduced-motion: no-preference) {
@@ -26,15 +28,24 @@
     <image id="nvidia" width="108" height="20" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUQAAAA8CAMAAAApMjPsAAAABlBMVEX///8AAABVwtN+AAAACXBIWXMAACxLAAAsSwGlPZapAAADU0lEQVR4nO2Y6ZJrIQiE5f1f+tbU5NZE6W7AJZlF/gVpli+e6ElrodmktWvLDO0yvBC32t2JG+xC3GAX4ga7EDfYhbhqX1eVe8WZMnTfu/fEivFL871s5yx485h7Y7FsZL44+kwLRYOGHEqvYNU51yH2wYcgomyykk80h3Bw1DC2IvgURLfmgwtdnYFYmCkNJRsPK/730TUfXGhLVUKJfIxU0VSySGdhS85Q5HaIbLYEwwxEHJzsYQdERCFgOAPxK+d2iIXpc2BaHSIF8waImZmoxnlVwVSrBYj+EY1OAu0JWtsLEYY5D4qyV0IEfu9Kl5mAqCiCoGCKBJw2A5GdFnMQaekY4vMKj5JoaHbgNoVDAkDyExBZmY0QIy4l4nWIqJr3UD4+ktSZPsHCt0PIsPfwbgKKLQsxdVwwr9TSKjWI4Vb067AQkpD+1iCq5xl5vY/WyZaRECFFt0o+I4lkaLsgwh0v0hZaoD2JwAxE2iVn2FYhJp9nmOFbQMRPr2Cm5/gdEFPtCIju8WVlI4Z2EmJSKurUIE5uRZCwxtCWIC6c2KchzmzFZzVIZL8QIvCq7hFFIZe5XwhRSo9ADJ/n8TDh04xpOp9thShPgfdCnDigRzbil95OQrSXQYycwVZEFHsyZMwGgJ+DqKWFFnBPOIHqH0HsHmiGMPzC2hrE9i6I6UJJiv2tptPTnHYAovgn5RtBFBQhwswPTzsFMZDSOn6SsC6zIsXEfKPhBaXBa52Tqb2U1vGzoLoUnB56ELvPYjiQjq0oEV7rvEztpZlIcX+X8PjYo3hwiIH5NrTNEKlYkmFtC4icWzA4Gx/EB6mMLyodWcv0L8nwRKcgok3Ux0eJTC0rJVnL9K/JBAwC1y6KPGuA0E5BDKUFBHNiOILGmMxhUYhSk7VM5SkOKbGi8xyfoZgYpGWClJ6tTaVFIpLCOeWQLD4bJ5Nb0OrPhAgYungeOtSTI6iWz0CMpbwjl8G51aTgeX5cX8NQE4G64bYOsR2AqMSqEBB8smkZNjik9I1/WI0EWMhKC02NK+HUQy65wdSbR9zow45AlJ0EvekxpiA+9iK3zMTK2h+w1KBdTJbew04P8JPMZq1duxB32t2JG+xC3GAX4ga7EHfYPZ1bYP8AIGMgmJepD6wAAAAASUVORK5CYII="/>
     <image id="gemma" width="44" height="44" xlink:href="data:image/png;base64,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"/>
   </defs>
-  <rect width="1290" height="260" fill="white"/>
-  <rect width="1290" height="260" fill="url(#grid)"/>
+  <rect width="1290" height="464" fill="white"/>
+  <rect width="1290" height="464" fill="url(#grid)"/>
+  <rect x="202" y="16" width="1076" height="330" rx="16" fill="#f8f9fc" stroke="#b5bac6"/>
+  <g fill="none" stroke="#292f3c" stroke-width="2.2" stroke-linejoin="round">
+    <rect x="232" y="39" width="35" height="23" rx="3"/>
+    <path d="M226 63h47l-4 4h-39Z"/>
+  </g>
+  <text class="device" x="286" y="61">MacBook Air M2</text>
+  <text x="1250" y="60" style="text-anchor:end">8 GB unified memory · Metal · One model at a time</text>
+  <path d="M226 82H1254 M226 285H1254" stroke="#d5d9e2"/>
+  <g transform="translate(0 67)">
   <g class="line">
     <path d="M180 116h40"/>
     <path d="M380 116h40"/>
     <path d="M580 116h40"/>
     <path d="M780 116h40"/>
-    <path d="M980 116h24V70h26"/>
-    <path d="M980 116h24v46h26"/>
+    <path d="M980 116h24V65h26"/>
+    <path d="M980 116h24v52h26"/>
   </g>
   <path class="pulse" d="M180 116h36 M380 116h36 M580 116h36 M780 116h36"/>
   <g class="node">
@@ -43,8 +54,8 @@
     <rect x="424" y="74" width="156" height="84" rx="9"/>
     <rect x="624" y="74" width="156" height="84" rx="9"/>
     <rect x="824" y="74" width="156" height="84" rx="9"/>
-    <rect x="1034" y="30" width="232" height="80" rx="9"/>
-    <rect x="1034" y="122" width="232" height="80" rx="9"/>
+    <rect x="1034" y="24" width="232" height="92" rx="9"/>
+    <rect x="1034" y="124" width="232" height="86" rx="9"/>
   </g>
   <use xlink:href="#garmin" x="42" y="107"/>
   <use xlink:href="#sqlite" x="247" y="86"/>
@@ -52,14 +63,25 @@
   <use xlink:href="#openshell" transform="translate(635 98) scale(.75)"/>
   <use xlink:href="#ollama" transform="translate(841 93) scale(.85)"/>
   <text x="926" y="124" style="font-weight:bold;font-size:22px;fill:#17181b">Ollama</text>
-  <use xlink:href="#nvidia" x="1096" y="44"/>
-  <text x="1150" y="92">Nemotron 3 Nano 4B</text>
-  <use xlink:href="#gemma" x="1064" y="140"/>
-  <text x="1171" y="169">Gemma 3 4B</text>
+  <use xlink:href="#nvidia" x="1096" y="34"/>
+  <text x="1150" y="79">Nemotron 3 Nano 4B</text>
+  <text class="format" x="1150" y="103">NVFP4</text>
+  <use xlink:href="#gemma" x="1064" y="131"/>
+  <text x="1171" y="160">Gemma 3 4B</text>
+  <text class="format" x="1150" y="195">Q4_K_M</text>
   <text x="102" y="193">Activity sync</text>
   <text x="302" y="193">Workout log</text>
   <text x="502" y="193">Training rules</text>
   <text x="702" y="193">Sandbox review</text>
   <text x="902" y="193">Local inference</text>
-  <text x="1150" y="235">One at a time</text>
+  </g>
+  <text x="740" y="323">2,048-token context  ·  256-token output limit  ·  Unload after each response</text>
+  <rect x="202" y="366" width="1076" height="80" rx="14" stroke="#929bad" stroke-dasharray="7 5" fill="white"/>
+  <g fill="none" stroke="#515969" stroke-width="2.2" stroke-linecap="round">
+    <rect x="238" y="386" width="23" height="40" rx="5"/>
+    <path d="M247 391h5 M246 421h7"/>
+  </g>
+  <text class="device" x="286" y="414">iPhone</text>
+  <text x="426" y="413" style="fill:#526283">Planned</text>
+  <text x="1250" y="413" style="text-anchor:end">Explore workout collection or on-device inference</text>
 </svg>

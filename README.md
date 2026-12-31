@@ -7,7 +7,7 @@ EdgeFit
 
 I built EdgeFit to answer questions like this using my Garmin workouts. I’m experimenting with NVIDIA OpenShell and small language models (SLMs) at the edge. Once I’ve synced my workouts and set up the models, I can ask questions fully offline.
 
-My M2 MacBook Air has 8 GB of unified memory. I run one model at a time with a 2,048-token context. Next, I want to see what my old iPhone can handle, starting with data collection or local inference.
+Can I get useful training advice on an M2 MacBook Air with 8 GB of unified memory? That’s my first experiment. Next, I want to see what my old iPhone can handle.
 
 All three demos use fictional workouts. I shortened the model wait in the first walkthrough.
 
@@ -29,13 +29,17 @@ Filter the last four weeks by sport to see the dates and durations of six runs a
 
 </details>
 
-Infrastructure
---------------
+AI infrastructure
+-----------------
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/infrastructure.png">
-  <img src="docs/infrastructure.svg" alt="Garmin syncs workouts into SQLite. Python can answer directly using training rules. For generated answers, OpenShell checks weekly totals before Ollama runs either Nemotron 3 Nano 4B or Gemma 3 4B locally, one at a time.">
+  <img src="docs/infrastructure.svg" alt="On an 8 GB M2 MacBook Air, Python reads Garmin workouts from SQLite. Training rules can answer directly. For generated answers, OpenShell checks weekly totals before Ollama uses Metal to run Nemotron 3 Nano 4B (NVFP4) or Gemma 3 4B (Q4_K_M). The iPhone is a planned experiment.">
 </picture>
+
+To fit within 8 GB, I run one quantized model at a time, limit the context to 2,048 tokens and cap each answer at 256 tokens. Ollama unloads the model after each reply, so the next question pays the loading cost again.
+
+In my [first M2 benchmark](docs/m2-benchmark.md), Nemotron 3 Nano 4B (NVFP4) generated a median of 23.60 tokens/s and Gemma 3 4B (Q4_K_M) reached 27.86 tokens/s. I ran each model three times on the same synthetic weekly recap.
 
 Where to start
 --------------
