@@ -94,6 +94,8 @@ uv run --offline python -m edgefit.interfaces.evaluate
 
 Use Conventional Commits in the form `type(scope): short imperative summary`. For example, `docs(readme): lead with the dashboard walkthrough` or `fix(coach): distinguish planned classes from logged sessions`.
 
-Edit [the infrastructure diagram](infrastructure.svg) directly. Its animated paths respect reduced motion settings. The SVG embeds the logos from [SQLite](https://sqlite.org/images/sqlite370_banner.gif), [Python](https://www.python.org/community/logos/), [OpenShell](https://github.com/ai-openshell/openshell/tree/main/docs/brand/assets) and [Ollama](https://github.com/ollama/ollama).
+Edit [the infrastructure diagram](infrastructure.svg) directly and export [a static copy](infrastructure.png) for readers who prefer reduced motion.
+
+The SVG embeds logos from [Garmin](https://www.garmin.com/en-US/), [SQLite](https://sqlite.org/images/sqlite370_banner.gif), [Python](https://www.python.org/community/logos/), [OpenShell](https://github.com/ai-openshell/openshell/tree/main/docs/brand/assets), [Ollama](https://github.com/ollama/ollama), [NVIDIA](https://www.nvidia.com/en-us/ai-data-science/foundation-models/nemotron/) and [Gemma](https://ai.google.dev/gemma). The OpenShell and NVIDIA marks appear in monochrome.
 
 [Architecture decisions](adr/) · [Local AI](local-ai.md) · [Back to EdgeFit](../README.md)

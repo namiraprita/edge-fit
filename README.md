@@ -34,7 +34,7 @@ Infrastructure
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/infrastructure.png">
-  <img src="docs/infrastructure.svg" alt="Python reads workouts from SQLite. Training rules can answer directly. For generated answers, OpenShell reviews weekly totals before Ollama runs a local model.">
+  <img src="docs/infrastructure.svg" alt="Garmin syncs workouts into SQLite. Python can answer directly using training rules. For generated answers, OpenShell checks weekly totals before Ollama runs either Nemotron 3 Nano 4B or Gemma 3 4B locally, one at a time.">
 </picture>
 
 Where to start
